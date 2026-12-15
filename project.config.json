@@ -1,0 +1,117 @@
+{
+  "description": "小屋寻物记",
+  "packOptions": {
+    "ignore": [
+      {
+        "value": "tools",
+        "type": "folder"
+      },
+      {
+        "value": "dist",
+        "type": "folder"
+      },
+      {
+        "value": "images/raw",
+        "type": "folder"
+      },
+      {
+        "value": "audio/voice/manifest.json",
+        "type": "file"
+      },
+      {
+        "value": "audio/raw",
+        "type": "folder"
+      },
+      {
+        "value": "node_modules",
+        "type": "folder"
+      },
+      {
+        "value": "preview.html",
+        "type": "file"
+      },
+      {
+        "value": "images/room-iso.png",
+        "type": "file"
+      },
+      {
+        "value": "js/world/dev.js",
+        "type": "file"
+      },
+      {
+        "value": "js/world/world.test.js",
+        "type": "file"
+      },
+      {
+        "value": "js/world/visibility.test.js",
+        "type": "file"
+      },
+      {
+        "value": "js/game/logic.test.js",
+        "type": "file"
+      },
+      {
+        "value": ".test.js",
+        "type": "suffix"
+      },
+      {
+        "value": ".md",
+        "type": "suffix"
+      },
+      {
+        "value": ".py",
+        "type": "suffix"
+      },
+      {
+        "value": ".mjs",
+        "type": "suffix"
+      },
+      {
+        "value": ".gitignore",
+        "type": "file"
+      },
+      {
+        "value": ".DS_Store",
+        "type": "suffix"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": false,
+    "minified": true,
+    "newFeature": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "condition": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": false,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": false,
+    "minifyWXML": false,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "swc": false,
+    "disableSWC": true,
+    "compileWorklet": false
+  },
+  "compileType": "game",
+  "libVersion": "3.7.0",
+  "appid": "touristappid",
+  "projectname": "zhaoyizhao",
+  "condition": {},
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  },
+  "simulatorPluginLibVersion": {},
+  "isGameTourist": false
+}

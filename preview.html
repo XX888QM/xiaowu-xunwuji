@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>小屋寻物记</title>
+  <style>
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #C9EBE1;
+      color: #40322D;
+      font-family: "Yuanti SC", "PingFang SC", sans-serif;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 37% 12%, #FAF7CB80, transparent 65%),
+        linear-gradient(90deg, #FFF6CF22 50%, transparent 50%) 0 0/44px 44px,
+        linear-gradient(#FFF6CF22 50%, transparent 50%) 0 0/44px 44px,
+        #A7DACB;
+    }
+    #stage {
+      width: min(100vw, calc((100dvh - 44px) * 9 / 19.5));
+      height: min(calc(100dvh - 44px), calc(100vw * 19.5 / 9));
+      max-width: 420px;
+      max-height: 910px;
+      background: #ABE6DC;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 0 0 6px #FFFBF0, 0 0 0 8px #6D8270, 0 5px 0 8px #618879, 0 20px 42px #173F3B40;
+      z-index: 1;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    aside { display: none }
+    @media (min-width: 1060px) and (min-height: 608px) {
+      aside {
+        display: block;
+        position: absolute;
+        width: clamp(212px, 20vw, 266px);
+        pointer-events: none;
+        user-select: none;
+      }
+      .note {
+        right: calc(50% + min(25vw, 325px));
+        padding: 32px 6px 20px;
+        border-radius: 5px;
+        background: repeating-linear-gradient(#FFF9E8 0 38px, #E6E5C9 38px 39px);
+        box-shadow: 1px 2px 1px #A7A081, 1px 12px 16px #355A4530;
+        transform: rotate(-6deg);
+        text-align: center;
+        line-height: 39px;
+      }
+      .note::before {
+        content: "";
+        position: absolute;
+        top: -11px;
+        left: 43%;
+        width: 36%;
+        height: 24px;
+        transform: rotate(9deg);
+        background: repeating-linear-gradient(45deg, #F1BA73BE 0 8px, #FFD893CB 8px 14px);
+      }
+      .note img { width: 31%; position: absolute; top: -43px; left: -3%; transform: rotate(-12deg) }
+      .note b { color: #185C50; font-size: 22px }
+      .note p { font-size: clamp(14px, 1.25vw, 16px); margin: 0; font-weight: 600 }
+      .note small { display: block; line-height: 28px; margin-top: 10px; color: #915021; font-size: 14px }
+      .keepsakes { left: calc(50% + min(25vw, 325px)); transform: rotate(7deg) }
+      .keepsakes img { display: block; width: 51%; filter: drop-shadow(0 12px 7px #28473740) }
+      .keepsakes img:nth-child(1) { transform: rotate(-14deg); margin: 0 0 5% 15% }
+      .keepsakes img:nth-child(2) { transform: rotate(11deg); margin: 0 0 5% 47% }
+      .keepsakes img:nth-child(3) { transform: rotate(-10deg); margin-left: 3% }
+    }
+    @media (max-height: 600px) and (orientation: landscape) {
+      #stage { width: calc(100dvh * 9 / 16); height: 100dvh; border-radius: 0; box-shadow: none }
+    }
+    @media (max-width: 520px) and (orientation: portrait) {
+      #stage {
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside class="note">
+    <img src="images/menu/compass.png" alt="">
+    <b>寻物小贴士</b>
+    <p>拖动画面，逛逛每个房间</p>
+    <p>滚轮缩放，凑近看看</p>
+    <p>点收纳盒，读一条线索</p>
+    <small>在这里开启你的寻物旅程</small>
+  </aside>
+  <div id="stage"><canvas id="game" aria-label="小屋寻物记"></canvas></div>
+  <aside class="keepsakes" aria-hidden="true">
+    <img src="images/souvenirs/beach.png" alt="">
+    <img src="images/souvenirs/forest.png" alt="">
+    <img src="images/souvenirs/sweet.png" alt="">
+  </aside>
+  <script src="dist/preview.js?v=43"></script>
+</body>
+</html>

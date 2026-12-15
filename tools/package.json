@@ -1,0 +1,10 @@
+{
+  "name": "zhaoyizhao-tools",
+  "private": true,
+  "description": "build/preview tools for the 3D room (not shipped in the mini game package)",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.0",
+    "three": "^0.187.0"
+  }
+}

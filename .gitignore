@@ -1,0 +1,14 @@
+# 依赖和构建产物（node tools/build.mjs 可重新生成 dist；tools/ 里 npm install 可恢复依赖）
+node_modules/
+dist/
+
+# 原始大图/大音频（只是加工素材，游戏不用，体积大）
+images/raw/
+audio/raw/
+
+# 没有被游戏引用的参考图
+images/room-iso.png
+
+# 系统/编辑器/日志
+.DS_Store
+*.log
