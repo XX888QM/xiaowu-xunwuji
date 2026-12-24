@@ -1,4 +1,5 @@
 const { createAudio } = require('./audio')
+const { bindRank } = require('./rank')
 
 function bindAudio(state) {
   const audio = createAudio('', state.storage)
@@ -210,6 +211,7 @@ function createWxPlatform() {
   bindAudio(state)
   bindQuality(state, '')
   bindVibrate(state)
+  bindRank(state)
   state.share = function (opts) {
     state.setShare(opts)
     wx.shareAppMessage(state.resolveShare())

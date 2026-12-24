@@ -25,7 +25,7 @@ function stageTitle(level, payload) {
   if (payload.phase === 'tutorial') return t
   // 主线只报关数，支线同时报玩法名。
   const solo = level.mode === 'checklist'
-  if (payload.phase === 'daily') return solo ? '每日一房' : '每日一房 · ' + t
+  if (payload.phase === 'daily') return solo ? '今日难题' : '今日难题 · ' + t
   if (level.mode === 'relay' && payload.seat === 'b') return t + ' · 朋友的一半'
   const n = roundName({ phase: payload.phase, selectedMode: level.mode, clears: payload.clears })
   return solo ? n : t + ' · ' + n

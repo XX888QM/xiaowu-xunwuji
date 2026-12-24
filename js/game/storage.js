@@ -1,4 +1,4 @@
-const { starsFor, dayKey, nextDaily, mergeCollection, dailyDay, dailyClears, validDailyClears, newTitle, newSkin } = require('./progress')
+const { starsFor, dayKey, nextDaily, mergeCollection, dailyDay, DAILY_CLEARS, newTitle, newSkin } = require('./progress')
 const { skinById } = require('../skins')
 const achievements = require('./achievements')
 const decor = require('./decor')
@@ -92,14 +92,15 @@ function cleanLevels(raw) {
 
 function cleanDaily(raw) {
   if (!raw || typeof raw !== 'object' || !DAY_RE.test(raw.lastDate)) return null
-  const best = Number(raw.best)
+  const current = raw.clears === DAILY_CLEARS
+  const best = current ? Number(raw.best) : 0
   const daily = {
     date: DAY_RE.test(raw.date) ? raw.date : raw.lastDate,
     best: Number.isFinite(best) && best > 0 && best <= 3600 ? best : 0,
     streak: Math.max(0, Math.min(100000, Number(raw.streak) | 0)),
     lastDate: raw.lastDate,
   }
-  if (validDailyClears(raw.clears)) daily.clears = raw.clears
+  if (current) daily.clears = DAILY_CLEARS
   if (achievements.HOUSE_IDS.indexOf(raw.house) >= 0) daily.house = raw.house
   return daily
 }
@@ -291,8 +292,7 @@ function createSave(storage, onProblem) {
   function recordDaily(time, stats) {
     const data = load()
     const onDay = dailyDay(round, dayKey(new Date()))
-    const clears = dailyClears(data, onDay)
-    const sameLevel = !round || round.clears == null || round.clears === clears
+    const sameLevel = !round || round.clears == null || round.clears === DAILY_CLEARS
     const prev = data.daily
     const locked = prev && prev.lastDate === onDay ? prev.house : null
     const house = round && round.house
@@ -307,7 +307,7 @@ function createSave(storage, onProblem) {
     const day = why ? '' : onDay
     if (day) {
       data.daily = nextDaily(prev, time, day)
-      data.daily.clears = clears
+      data.daily.clears = DAILY_CLEARS
       if (house || locked) data.daily.house = house || locked
     }
     absorb(data, stats && stats.foundIds)

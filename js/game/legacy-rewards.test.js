@@ -75,7 +75,7 @@ test('混合旧档：续玩保留历史成绩、其他玩法、每日、图鉴�
     },
     skin: 'wood', decor: { spent: 8, own: ['sofa:cozy'], on: { sofa: 'cozy' }, chests: [199, 209] },
     collection: ['frog'], seen: { frog: { at: '2026-09-01', n: 17 } },
-    daily: { date: '2026-11-01', lastDate: '2026-11-01', best: 38, streak: 7, clears: 4, house: 'beach' },
+    daily: { date: '2026-11-01', lastDate: '2026-11-01', best: 38, streak: 7, clears: 72, house: 'beach' },
     ach: { got: { clears200: 1700000000000, combo10: 1700000000001 }, houses: ['classic', 'beach'], seen: 2 },
   }
   const restart = memory(old)

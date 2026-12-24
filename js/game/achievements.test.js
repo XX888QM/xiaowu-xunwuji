@@ -2,7 +2,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const A = require('./achievements')
-const { COLLECTABLE } = require('./progress')
+const { COLLECTABLE, DAILY_CLEARS } = require('./progress')
 const { createSave } = require('./storage')
 const { ORDER } = require('../world/houses/index')
 
@@ -106,12 +106,12 @@ test('输了也收图鉴：凑满 25 件当场解锁，只带 newAchievements', 
   assert.equal(save.load().last, null)
 })
 
-test('教程、每日一房、星星和收集类', function () {
+test('教程、今日难题、星星和收集类', function () {
   const save = createSave(memory())
   save.markTutorial()
   assert.ok(save.load().ach.got.tutorial > 0)
   // 每日一房：过关算技巧、也记房子；连续天数到 3 解锁
-  save.beginRound({ mode: 'checklist', clears: 1, phase: 'daily' })
+  save.beginRound({ mode: 'checklist', clears: DAILY_CLEARS, phase: 'daily' })
   let data = save.recordDaily(30, Object.assign({}, GOOD, { house: 'snow', maxCombo: 10 }))
   ;['daily1', 'first', 'combo10', 'house-snow'].forEach(function (id) {
     assert.ok(data.last.newAchievements.indexOf(id) >= 0, id)

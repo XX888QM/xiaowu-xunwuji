@@ -200,7 +200,7 @@ function createRound(payload, waitingForTip, trail) {
   }
 
   function needsFlash() {
-    return ready() && !tut && !round.hint && round.sinceFind > idleAfter && round.elapsed - flashAt > idleAfter
+    return ready() && !tut && payload.phase !== 'daily' && !round.hint && round.sinceFind > idleAfter && round.elapsed - flashAt > idleAfter
   }
 
   function flash(uid) {

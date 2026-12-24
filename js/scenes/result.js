@@ -15,9 +15,10 @@ const audio = require('../audio')
 const { sfx, modeById } = require('../content')
 const { getTier } = require('../game/difficulty')
 const { LEVEL_COUNT, nextLine } = require('../game/plan')
-const { nextOf, replayForResult, shareQuery } = require('../game/round-spec')
+const { nextOf, replayForResult, shareQuery, dailyCard } = require('../game/round-spec')
 const { isFree, roundName, unlocked, freeNumber } = require('../game/free')
-const { dayKey, versus, dailyClears } = require('../game/progress')
+// 'YYYY-MM-DD' → 'M 月 D 日'
+const { dayKey, dayLabel, versus, DAILY_CLEARS } = require('../game/progress')
 const { skinById } = require('../skins')
 const { aimHome } = require('./home')
 const A = require('../game/achievements')
@@ -82,12 +83,6 @@ function foundCount(payload, stats) {
   if (stats && stats.foundCount != null) return Math.max(0, stats.foundCount | 0)
   if (payload.found != null) return Math.max(0, payload.found | 0)
   return stats && stats.foundIds ? uniq(stats.foundIds).length : 0
-}
-
-// 'YYYY-MM-DD' → 'M 月 D 日'
-function dayLabel(key) {
-  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(key || '')
-  return m ? Number(m[1]) + ' 月 ' + Number(m[2]) + ' 日' : '那天'
 }
 
 // 和朋友比快慢的那一行
@@ -177,6 +172,10 @@ function baseStory(app, payload, data) {
       { id: 'retry', label: '再试一次', fill: 'pop' },
       { id: 'home', label: '首页', fill: 'paper' },
     ]
+    if (replay.phase === 'daily') {
+      page.score = { found: got, total: total }
+      page.buttons.push({ id: 'daily-share', label: '喊朋友来试', fill: 'paper' })
+    }
     return page
   }
   if (kind === 'relay-offer') {
@@ -217,14 +216,14 @@ function baseStory(app, payload, data) {
     page.tone = 'neutral'
     page.banner = '朋友来挑战'
     page.stars = 0
-    page.time = '朋友用了 ' + secs(rival) + ' 秒'
+    page.time = rival ? '朋友用了 ' + secs(rival) + ' 秒' : '一起来找'
     if (play.phase === 'daily') {
       // 日期不是今天、或者难度和自己该玩的不一样，都只算练习（storage.recordDaily 同样这么判）
-      let line = '今天的每日一房 · 同一栋房子'
-      if (play.day && play.day !== today) line = dayLabel(play.day) + '的每日一房 · 不算进你今天的成绩'
-      else if (play.clears != null && play.clears !== dailyClears(data, today)) line = '今天这栋 · TA 那档难度，不算进你的成绩'
+      let line = '今日难题 · 大家玩同一关'
+      if (play.day && play.day !== today) line = dayLabel(play.day) + '的难题 · 不算进你今天的成绩'
+      else if (play.clears != null && play.clears !== DAILY_CLEARS) line = '今天这栋 · TA 那档难度，不算进你的成绩'
       else if (play.expectedHouse && play.house !== play.expectedHouse) line = '和你今天的房子不同，只比这一次'
-      page.lines = ['你能比 TA 更快吗？', line]
+      page.lines = [rival ? '你能比 TA 更快吗？' : '看看你多久能找齐', line]
     } else {
       const label = isFree(play) ? roundName(play) : modeById(play.selectedMode).title + ' · ' + roundName(play)
       page.lines = ['你能比 TA 更快吗？', label + ' · 同一栋房子']
@@ -286,7 +285,7 @@ function baseStory(app, payload, data) {
     const practice = !!(last && last.practice)
     // 往日的房子、朋友那档难度：练习局，不弹星星（弹了也不算数）
     if (practice) page.stars = 0
-    page.banner = practice ? '这栋找完了！' : '今日一房完成！'
+    page.banner = practice ? '这栋找完了！' : '今日难题完成！'
     page.time = (practice ? '用时 ' : '今天用时 ') + secs(t) + ' 秒'
     if (last && last.daily && !practice) {
       if (last.record) {
@@ -306,7 +305,8 @@ function baseStory(app, payload, data) {
     if (rival) page.vs = vsLine(t, rival)
     page.stickers = foundRow()
     page.buttons = [
-      { id: 'daily-share', label: rival ? '回敬一下' : '考考朋友', fill: 'pop' },
+      { id: 'daily-share', label: rival ? '回敬一下' : '发群里挑战', fill: 'pop' },
+      { id: 'rank', label: '看排名', fill: 'paper' },
       { id: 'retry', label: '再来一次', fill: 'paper' },
       { id: 'home', label: '首页', fill: 'paper' },
     ]
@@ -530,13 +530,9 @@ function createResultScene(app, payload) {
       }
     }
     if (page.kind === 'daily-done') {
-      const day = replay.day || dayKey()
-      const time = data.last && data.last.daily ? data.last.time : elapsed
-      return {
-        query: shareQuery('daily', replay, { day: day, elapsed: time }),
-        title: dayLabel(day) + '的每日一房，我用了 ' + secs(time) + ' 秒，你能比我快吗？',
-      }
+      return dailyCard(replay, { time: data.last && data.last.daily ? data.last.time : elapsed })
     }
+    if (page.score) return dailyCard(replay, page.score)
     if (page.kind === 'win') {
       return {
         query: shareQuery('vs', replay, { elapsed: elapsed }),
@@ -552,6 +548,7 @@ function createResultScene(app, payload) {
     sfx(app.platform, 'tap')
     if (id === 'home') return app.openHome()
     if (id === 'free') return app.openFree()
+    if (id === 'rank') return app.openDaily()
     if (id === 'go' || id === 'retry') return app.openPlay(replay)
     if (id === 'next') return app.openPlay(next)
     if (cardToShare) {

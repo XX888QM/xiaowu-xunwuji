@@ -47,6 +47,11 @@ function dayDiff(a, b) {
   return Math.round((parse(b) - parse(a)) / 86400000)
 }
 
+function dayLabel(key) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(key || '')
+  return m ? Number(m[1]) + ' 月 ' + Number(m[2]) + ' 日' : '那天'
+}
+
 // 同一天所有人同一个种子（同一栋房子、同样摆法）。dailySeedFor 直接吃 'YYYY-MM-DD'（分享链接里带的日期）
 function dailySeedFor(key) {
   return hashString('daily|' + key) >>> 0
@@ -62,19 +67,8 @@ function pastDay(key, today) {
 }
 
 // 每日一房只用第 2 到第 5 关的难度（clears 从 0 数）。
-function validDailyClears(n) {
-  return Number.isInteger(n) && n >= 1 && n <= 4
-}
-
 // 首次完成后锁定当天难度，避免主线推进后拿不同数量的目标比快慢。新一天或旧档按各玩法的最远进度算。
-function dailyClears(data, day) {
-  const daily = data && data.daily
-  if (daily && daily.lastDate === (day || dayKey()) && validDailyClears(daily.clears)) return daily.clears
-  const by = (data && data.clearsBy) || {}
-  let n = 0
-  Object.keys(by).forEach(function (k) { n = Math.max(n, Number(by[k]) || 0) })
-  return Math.max(1, Math.min(4, Math.floor(n)))
-}
+const DAILY_CLEARS = 72
 
 // 这一局每日一房记到哪天：玩的就是开局那天的房子才算数（23:59 开局、00:01 过关也记到开局那天）；
 // 朋友链接里别的日子的房子、跨零点后“再来一次”的旧房子只算练习，返回 ''。round 没带日期（老调用）就算今天。
@@ -182,12 +176,12 @@ module.exports = {
   newSkin,
   starsFor,
   dayKey,
+  dayLabel,
   dayDiff,
   dailySeed,
   dailySeedFor,
   pastDay,
-  validDailyClears,
-  dailyClears,
+  DAILY_CLEARS,
   dailyDay,
   nextDaily,
   streakNow,

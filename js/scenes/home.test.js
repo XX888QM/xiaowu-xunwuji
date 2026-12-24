@@ -78,7 +78,7 @@ test('320 宽首页各状态的居中文字在各自按钮内，顶栏和底部�
   for (const [done, daily, caption] of [[false, null, '先过教程'], [true, null, '今日未玩'], [true, { lastDate, streak: 1 }, '今日已玩'], [true, { lastDate, streak: 365 }, '连续365天']]) {
     const boxes = layoutHome(320, 568, { top: 62, bottom: 20 }, done)
     const { labels, tap, calls } = stage(createHomeScene, done, COLLECTABLE.map(item => item.id), daily)
-    const rows = [['daily', '每日一房', caption], ['album', '图鉴', '98/98']]
+    const rows = [['daily', '今日难题', caption], ['album', '图鉴', '98/98']]
     if (done) rows.push(['relay', '双人接力', '一人一半'], ['mismatch', '不速之客', '稀客 12/12'], ['home', '我的小屋', '星星装修'])
     for (const [id, title, subtitle] of rows) {
       const box = boxes[id]

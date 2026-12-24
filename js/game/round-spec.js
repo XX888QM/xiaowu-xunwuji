@@ -2,7 +2,7 @@
 const { hashString } = require('./rng')
 const { getTier } = require('./difficulty')
 const { buildLevel, guestSeed, TUTORIAL_SEED } = require('./level')
-const { dayKey, dailySeedFor, dailyClears, pastDay, rivalTime } = require('./progress')
+const { dayKey, dayLabel, dailySeedFor, DAILY_CLEARS, pastDay, rivalTime } = require('./progress')
 const tutorial = require('./tutorial')
 const { ORDER, scheduledHouse } = require('../world/houses/index')
 const { isFree } = require('./free')
@@ -82,7 +82,7 @@ function dailyOf(data, day, clears, rival, house) {
   const locked = data.daily && data.daily.lastDate === day && data.daily.house
   const scheduled = scheduledHouse({ phase: 'daily', day: day })
   return roundOf({
-    phase: 'daily', day: day, clears: clears == null ? dailyClears(data, day) : clears, rival: rival,
+    phase: 'daily', day: day, clears: clears == null ? DAILY_CLEARS : clears, rival: rival,
     house: house || (rival ? scheduled : locked),
     expectedHouse: locked || (rival || house ? scheduled : ''),
   }, data)
@@ -133,6 +133,14 @@ function shareQuery(kind, replay, times) {
   return ''
 }
 
+function dailyCard(replay, result) {
+  const day = replay.day || dayKey()
+  let line = '，看谁先找齐？'
+  if (result.time) line = '，我用了 ' + seconds(result.time) + ' 秒，你能比我快吗？'
+  else if (result.total) line = '，我找到 ' + result.found + '/' + result.total + '，你来试试？'
+  return { query: shareQuery('daily', replay, { day: day, elapsed: result.time }), title: dayLabel(day) + '的难题' + line }
+}
+
 // 解析完成才交给主循环去重和切场，坏卡片不能中断正在下载或预热的局。
 function parseShare(query, data, today) {
   if (!query) return null
@@ -171,14 +179,15 @@ function parseShare(query, data, today) {
     const ok = pastDay(query.daily, today)
     // 未来日期按本地今天开一局，忽略分享人的房子、难度和用时。
     play = dailyOf(data, ok ? query.daily : today,
-      ok && query.clears != null ? clears : dailyClears(data, today),
+      ok && query.clears != null ? clears : DAILY_CLEARS,
       ok ? rivalTime(query.t) : 0, ok ? query.house : '')
     key = ['daily', query.daily, query.clears, query.t, query.house]
   } else if (seeded && vs) {
     play = roundOf({ selectedMode: query.mode, clears: clears, seed: query.seed, rival: query.t, house: house, fromFriend: true }, data)
     key = ['vs', query.mode, play.seed, clears, play.rival, house]
   } else return null
-  if (!play.rival) return { key: key.join('|'), play: play }
+  const invite = play.phase === 'daily' && query.t != null && play.day === query.daily
+  if (!play.rival && !invite) return { key: key.join('|'), play: play }
   return {
     key: key.join('|'),
     result: { kind: 'vs-intro', rival: play.rival, day: play.day, selectedMode: play.selectedMode, play: play, replay: play },
@@ -190,5 +199,5 @@ function debugOf(query, data) {
 }
 
 module.exports = {
-  resolveSeed, roundOf, tutorialOf, beginOf, nextOf, dailyOf, buildRound, replayOf, replayForResult, shareQuery, parseShare, debugOf,
+  resolveSeed, roundOf, tutorialOf, beginOf, nextOf, dailyOf, buildRound, replayOf, replayForResult, shareQuery, dailyCard, parseShare, debugOf,
 }

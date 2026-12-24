@@ -12,7 +12,7 @@ const GROUPS = [
   { id: 'clears', name: '关数', color: '#7EC8FF', shape: 'shield' },
   { id: 'stars', name: '星星', color: '#FFD84A', shape: 'star' },
   { id: 'skill', name: '技巧', color: '#6BD79E', shape: 'hexagon' },
-  { id: 'daily', name: '每日一房', color: '#FFA45C', shape: 'flower' },
+  { id: 'daily', name: '今日难题', color: '#FFA45C', shape: 'flower' },
   { id: 'album', name: '图鉴', color: '#5ED3D0', shape: 'diamond' },
   { id: 'houses', name: '房子', color: '#E8A774', shape: 'house' },
   { id: 'collect', name: '收集', color: '#FF7A7A', shape: 'octagon' },
@@ -59,10 +59,10 @@ const LIST = [
   { id: 'combo5', group: 'skill', name: '手气正旺', desc: '一局里连找 5 件', mark: '×5', goal: 1, of: function (f) { return f.combo >= 5 ? 1 : 0 } },
   { id: 'combo10', group: 'skill', name: '停不下来', desc: '一局里连找 10 件', mark: '×10', goal: 1, of: function (f) { return f.combo >= 10 ? 1 : 0 } },
 
-  { id: 'daily1', group: 'daily', name: '今日打卡', desc: '完成一次每日一房', mark: '1', goal: 1, of: function (f) { return f.daily } },
-  { id: 'streak3', group: 'daily', name: '三天不断', desc: '每日一房连续 3 天', mark: '3', goal: 3, of: function (f) { return f.streak } },
-  { id: 'streak7', group: 'daily', name: '一周全勤', desc: '每日一房连续 7 天', mark: '7', goal: 7, of: function (f) { return f.streak } },
-  { id: 'streak30', group: 'daily', name: '月度常客', desc: '每日一房连续 30 天', mark: '30', goal: 30, of: function (f) { return f.streak } },
+  { id: 'daily1', group: 'daily', name: '今日打卡', desc: '完成一次今日难题', mark: '1', goal: 1, of: function (f) { return f.daily } },
+  { id: 'streak3', group: 'daily', name: '三天不断', desc: '今日难题连续 3 天', mark: '3', goal: 3, of: function (f) { return f.streak } },
+  { id: 'streak7', group: 'daily', name: '一周全勤', desc: '今日难题连续 7 天', mark: '7', goal: 7, of: function (f) { return f.streak } },
+  { id: 'streak30', group: 'daily', name: '月度常客', desc: '今日难题连续 30 天', mark: '30', goal: 30, of: function (f) { return f.streak } },
 
   { id: 'album25', group: 'album', name: '小小收藏家', desc: '图鉴收集 25 件', mark: '25', goal: 25, of: function (f) { return f.items } },
   { id: 'album50', group: 'album', name: '收藏半屋', desc: '图鉴收集 50 件', mark: '50', goal: 50, of: function (f) { return f.items } },

@@ -217,7 +217,7 @@ function createHomeScene(app) {
       const done = doneToday(data.daily, today)
       const streak = streakNow(data.daily, today)
       const daily = !data.tutorialDone ? '先过教程' : streak > (done ? 1 : 0) ? '连续' + streak + '天' : done ? '今日已玩' : '今日未玩'
-      drawEntry(ctx, app, b.daily, '每日一房', daily, 'daily', 'star', press === 'daily', data.tutorialDone && (done ? 'done' : 'dot'))
+      drawEntry(ctx, app, b.daily, '今日难题', daily, 'daily', 'star', press === 'daily', data.tutorialDone && (done ? 'done' : 'dot'))
       drawEntry(ctx, app, b.relay, '双人接力', data.tutorialDone ? '一人一半' : '先学操作', 'relay', 'share-2', press === 'relay')
       if (b.mismatch) drawEntry(ctx, app, b.mismatch, '不速之客', '稀客 ' + guestCount + '/' + GUESTS.length, 'guest', 'search', press === 'mismatch')
       drawEntry(ctx, app, b.home, '我的小屋', placed ? '已布置 ' + placed + '/8' : '星星装修', 'cottage', 'house', press === 'home', canDecor && 'dot')

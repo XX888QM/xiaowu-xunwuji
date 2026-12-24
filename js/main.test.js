@@ -6,6 +6,7 @@ const vm = require('node:vm')
 const houses = require('./world/houses/index')
 const { createResultScene, story } = require('./scenes/result')
 const { createFreeScene } = require('./scenes/free')
+const { createDailyScene } = require('./scenes/daily')
 const { createSettingsScene } = require('./scenes/settings')
 const { createSave } = require('./game/storage')
 const { COLLECTABLE, collectedCount, dayKey } = require('./game/progress')
@@ -86,6 +87,11 @@ async function game(waitForExtra, initialSave = '', options = {}) {
       g.scene = 'free'
       g.freeScene = createFreeScene(app)
       return { update: g.freeScene.update, destroy: g.freeScene.destroy }
+    } },
+    './scenes/daily': { createDailyScene: app => {
+      g.scene = 'daily'
+      g.daily = createDailyScene(app)
+      return { update: g.daily.update, destroy: g.daily.destroy }
     } },
     './scenes/result': { createResultScene: (app, data) => {
       g.result = data
@@ -177,6 +183,8 @@ test('每日跨零点完成计入开局日，同局重试保留原布局但不�
   const g = await game(false, JSON.stringify({ tutorialDone: true }))
   g.app.openDaily()
   g.frame(50, 20)
+  g.daily.key('Enter')
+  g.frame(50, 20)
   const first = g.app.lastPlay
   assert.equal(first.day, '2026-12-15')
   t.mock.timers.tick(2000)
@@ -191,6 +199,8 @@ test('每日跨零点完成计入开局日，同局重试保留原布局但不�
   assert.equal(retry.last.why, 'day')
   assert.deepEqual(retry.daily, win.daily)
   g.app.openDaily()
+  g.frame(50, 20)
+  g.daily.key('Enter')
   g.frame(50, 20)
   assert.equal(g.app.lastPlay.day, '2026-12-16')
   assert.notEqual(g.app.lastPlay.seed, first.seed)
@@ -526,9 +536,9 @@ test('好友挑战保留合法零种子，下载未完成或失败不进错屋�
 test('同日同档的另一栋房子只比好友，不覆盖本地纪录，重进仍用当天原房', async () => {
   const today = dayKey()
   const g = await game(false, JSON.stringify({ tutorialDone: true,
-    daily: { lastDate: today, streak: 3, best: 51, clears: 1, house: 'snow' } }))
+    daily: { lastDate: today, streak: 3, best: 51, clears: 72, house: 'snow' } }))
   g.frame(50, 10)
-  g.show({ query: { daily: today, clears: '1', house: 'classic', t: '40' } })
+  g.show({ query: { daily: today, clears: '72', house: 'classic', t: '40' } })
   assert.match(story(g.app, g.result).lines.join(''), /房子不同/)
   g.app.openPlay(g.result.play)
   g.frame(50, 20)
@@ -538,6 +548,8 @@ test('同日同档的另一栋房子只比好友，不覆盖本地纪录，重�
   assert.equal(outcome.daily.best, 51)
   assert.equal(outcome.daily.streak, 3)
   g.app.openDaily()
+  g.frame(50, 20)
+  g.daily.key('Enter')
   g.frame(50, 20)
   assert.equal(g.app.lastPlay.level.house, 'snow')
   assert.equal(g.app.lastPlay.rival, 0)

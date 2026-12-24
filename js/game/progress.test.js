@@ -2,7 +2,7 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
 const {
-  starsFor, dayKey, dayDiff, dailySeed, dailySeedFor, pastDay, dailyClears, dailyDay, nextDaily, streakNow, doneToday,
+  starsFor, dayKey, dayDiff, dailySeed, dailySeedFor, pastDay, DAILY_CLEARS, dailyDay, nextDaily, streakNow, doneToday,
   mergeCollection, ITEM_TOTAL, COLLECTABLE, collectedCount, newSkin, TITLES, titleFor, newTitle, rivalTime, versus,
 } = require('./progress')
 const { createSave } = require('./storage')
@@ -163,9 +163,9 @@ test('存档：过关记星和每关最好、重玩旧关不跳关、图鉴新�
   assert.equal(save.load().last, null)
 })
 
-test('存档：每日一房不算关数，同一天留最好用时', function () {
+test('存档：今日难题不算关数，同一天留最好用时', function () {
   const save = createSave(memory())
-  save.beginRound({ mode: 'checklist', clears: 1, phase: 'daily' })
+  save.beginRound({ mode: 'checklist', clears: DAILY_CLEARS, phase: 'daily' })
   let data = save.addClear('checklist', 80, 16, { timeLimit: 140, timeLeft: 60, mistakes: 0, foundIds: ['frog'] })
   assert.equal(data.clearsBy.checklist || 0, 0)
   assert.equal(data.last.daily, true)
@@ -180,7 +180,7 @@ test('存档：每日一房不算关数，同一天留最好用时', function ()
   assert.equal(data.daily.streak, 1)
 })
 
-test('每日一房：记到开局那天；别的日子的房子只算练习', function () {
+test('今日难题：记到开局那天；别的日子的房子只算练习', function () {
   const today = dayKey(new Date())
   const yesterday = dayKey(new Date(Date.now() - 86400000))
   // 跨零点：开局是昨天、玩的也是昨天那栋 → 记到昨天
@@ -191,12 +191,12 @@ test('每日一房：记到开局那天；别的日子的房子只算练习', fu
   assert.equal(dailyDay(null, today), today)
 
   const save = createSave(memory())
-  save.beginRound({ mode: 'checklist', clears: 1, phase: 'daily', day: yesterday, startDay: yesterday })
+  save.beginRound({ mode: 'checklist', clears: DAILY_CLEARS, phase: 'daily', day: yesterday, startDay: yesterday })
   let data = save.recordDaily(50, { foundIds: ['frog'] })
   assert.equal(data.daily.lastDate, yesterday)
   assert.equal(data.last.practice, false)
   // 今天再玩朋友发来的昨天那栋：不动每日记录，图鉴照收
-  save.beginRound({ mode: 'checklist', clears: 1, phase: 'daily', day: yesterday, startDay: today })
+  save.beginRound({ mode: 'checklist', clears: DAILY_CLEARS, phase: 'daily', day: yesterday, startDay: today })
   data = save.recordDaily(30, { foundIds: ['snowman'] })
   assert.equal(data.last.practice, true)
   assert.equal(data.last.record, false)
@@ -210,19 +210,20 @@ test('每日一房：记到开局那天；别的日子的房子只算练习', fu
   assert.equal(data.last.why, 'level')
   assert.equal(data.daily.lastDate, yesterday)
   // 自己那档：照常记，连续天数 +1
-  save.beginRound({ mode: 'checklist', clears: 1, phase: 'daily', day: today, startDay: today })
+  save.beginRound({ mode: 'checklist', clears: DAILY_CLEARS, phase: 'daily', day: today, startDay: today })
   data = save.recordDaily(40, { foundIds: [] })
   assert.equal(data.last.practice, false)
   assert.equal(data.daily.lastDate, today)
   assert.equal(data.daily.streak, 2)
 })
 
-test('每日一房：第一次完成后当天难度固定，主线推进、重启和好友练习都不改档', function () {
+test('今日难题：所有人同一难度，主线推进、重启和好友练习都不影响成绩', function () {
   const today = dayKey()
   const store = memory()
   const save = createSave(store)
-  save.beginRound({ phase: 'daily', day: today, startDay: today, clears: 1 })
-  save.recordDaily(14)
+  const info = { phase: 'daily', day: today, startDay: today, clears: DAILY_CLEARS }
+  save.beginRound(info)
+  save.recordDaily(140)
   for (let n = 0; n < 4; n++) {
     save.beginRound({ phase: 'formal', mode: 'checklist', clears: n })
     save.addClear('checklist', 20)
@@ -230,62 +231,63 @@ test('每日一房：第一次完成后当天难度固定，主线推进、重�
   const again = createSave(store)
   const data = again.load()
   assert.equal(data.clearsBy.checklist, 4)
-  assert.equal(dailyClears(data), 1)
-  assert.equal(data.daily.clears, 1)
-  again.beginRound({ phase: 'daily', day: today, startDay: today, clears: 4 })
+  assert.equal(data.daily.clears, DAILY_CLEARS)
+  again.beginRound({ ...info, clears: 4 })
   const practice = again.recordDaily(30)
   assert.equal(practice.last.why, 'level')
   assert.equal(practice.last.prevBest, 0)
   assert.deepEqual(practice.daily, data.daily)
-  again.beginRound({ phase: 'daily', day: today, startDay: today, clears: 1 })
-  const faster = again.recordDaily(12)
-  assert.equal(faster.last.prevBest, 14)
+  again.beginRound(info)
+  const faster = again.recordDaily(120)
+  assert.equal(faster.last.prevBest, 140)
   assert.equal(faster.last.record, true)
-  assert.equal(faster.daily.best, 12)
+  assert.equal(faster.daily.best, 120)
 })
 
-test('每日一房：跨零点按开局日期核对难度，下一天按最新进度重新定档', function () {
+test('今日难题：跨零点按开局日期记录，下一天重新计时并接上连续天数', function () {
   const a = '2026-11-14'
   const b = '2026-11-15'
   const store = memory()
   store.set('zhaoyizhao-save-v3', JSON.stringify({
     clearsBy: { checklist: 4 },
-    daily: { date: a, lastDate: a, clears: 1, best: 14, streak: 5 },
+    daily: { date: a, lastDate: a, clears: DAILY_CLEARS, best: 140, streak: 5 },
   }))
   const save = createSave(store)
-  assert.equal(dailyClears(save.load(), a), 1)
-  assert.equal(dailyClears(save.load(), b), 4)
-  save.beginRound({ phase: 'daily', day: a, startDay: a, clears: 1 })
-  assert.equal(save.recordDaily(13).last.record, true)
+  save.beginRound({ phase: 'daily', day: a, startDay: a, clears: DAILY_CLEARS })
+  assert.equal(save.recordDaily(130).last.record, true)
   save.beginRound({ phase: 'daily', day: b, startDay: b, clears: 1 })
   assert.equal(save.recordDaily(8).last.practice, true)
-  save.beginRound({ phase: 'daily', day: b, startDay: b, clears: 4 })
-  const data = save.recordDaily(30)
+  save.beginRound({ phase: 'daily', day: b, startDay: b, clears: DAILY_CLEARS })
+  const data = save.recordDaily(300)
   assert.equal(data.last.prevBest, 0)
-  assert.deepEqual(data.daily, { date: b, lastDate: b, clears: 4, best: 30, streak: 6 })
+  assert.deepEqual(data.daily, { date: b, lastDate: b, clears: DAILY_CLEARS, best: 300, streak: 6 })
 })
 
-test('每日一房：老档和非法难度不丢最好用时、连续天数，正式完成后补齐难度', function () {
+test('今日难题：旧难度的用时不混进新成绩，连续天数保留', function () {
   const today = dayKey()
-  for (const clears of [undefined, 0, 5, -1, 1.5, '2', true]) {
+  for (const clears of [
+    undefined, 0, -1, 1.5, '72', true,
+    1, // 新玩家：第 2 关的难度
+    4, // 最多第 5 关
+  ]) {
     const store = memory()
     store.set('zhaoyizhao-save-v3', JSON.stringify({
       clearsBy: { checklist: 3 },
       daily: { date: today, lastDate: today, clears: clears, best: 14, streak: 8 },
     }))
     const save = createSave(store)
-    assert.equal(dailyClears(save.load()), 3)
-    save.beginRound({ phase: 'daily', day: today, startDay: today, clears: 3 })
-    save.recordDaily(20)
-    assert.deepEqual(createSave(store).load().daily, { date: today, lastDate: today, clears: 3, best: 14, streak: 8 })
+    assert.equal(save.load().daily.best, 0)
+    save.beginRound({ phase: 'daily', day: today, startDay: today, clears: DAILY_CLEARS })
+    save.recordDaily(200)
+    assert.deepEqual(createSave(store).load().daily, { date: today, lastDate: today, clears: DAILY_CLEARS, best: 200, streak: 8 })
   }
 })
 
-test('每日一房：好友的房子与计划不同不能打卡，同日同档也不能覆盖另一栋的成绩', function () {
+test('今日难题：好友的房子与计划不同不能打卡，同日同档也不能覆盖另一栋的成绩', function () {
   const store = memory()
   const day = dayKey()
   const save = createSave(store)
-  const info = { phase: 'daily', day: day, startDay: day, clears: 1, expectedHouse: 'snow' }
+  const info = { phase: 'daily', day: day, startDay: day, clears: DAILY_CLEARS, expectedHouse: 'snow' }
   save.beginRound({ ...info, house: 'classic' })
   const first = save.recordDaily(13)
   assert.equal(first.last.why, 'house')
@@ -307,11 +309,11 @@ test('每日一房：好友的房子与计划不同不能打卡，同日同档�
   assert.equal(again.recordDaily(24).last.record, true)
 })
 
-test('每日一房：跨零点按开局日锁房，第二天可以正式完成另一栋', function () {
+test('今日难题：跨零点按开局日锁房，第二天可以正式完成另一栋', function () {
   const a = '2026-11-14'
   const b = '2026-11-15'
   const save = createSave(memory())
-  const round = { phase: 'daily', day: a, startDay: a, clears: 1, house: 'classic', expectedHouse: 'classic' }
+  const round = { phase: 'daily', day: a, startDay: a, clears: DAILY_CLEARS, house: 'classic', expectedHouse: 'classic' }
   save.beginRound(round)
   const first = save.recordDaily(19)
   save.beginRound({ ...round, startDay: b })
@@ -323,15 +325,15 @@ test('每日一房：跨零点按开局日锁房，第二天可以正式完成�
   save.beginRound({ ...round, day: b, startDay: b, house: 'snow', expectedHouse: 'snow' })
   const next = save.recordDaily(30)
   assert.equal(next.last.prevBest, 0)
-  assert.deepEqual(next.daily, { date: b, lastDate: b, clears: 1, house: 'snow', best: 30, streak: 2 })
+  assert.deepEqual(next.daily, { date: b, lastDate: b, clears: DAILY_CLEARS, house: 'snow', best: 30, streak: 2 })
 })
 
-test('每日一房：忽略存档非法房号，旧成绩和连续天数保留，旧调用不抹掉已锁的房子', function () {
+test('今日难题：忽略存档非法房号，旧成绩和连续天数保留，旧调用不抹掉已锁的房子', function () {
   const day = dayKey()
-  const info = { phase: 'daily', day: day, startDay: day, clears: 1 }
+  const info = { phase: 'daily', day: day, startDay: day, clears: DAILY_CLEARS }
   for (const house of [undefined, 'mars', 12, ['classic']]) {
     const store = memory()
-    const old = { date: day, lastDate: day, clears: 1, house: house, best: 15, streak: 7 }
+    const old = { date: day, lastDate: day, clears: DAILY_CLEARS, house: house, best: 15, streak: 7 }
     store.set('zhaoyizhao-save-v3', JSON.stringify({ daily: old }))
     const save = createSave(store)
     assert.equal(save.load().daily.house, undefined)
@@ -351,16 +353,12 @@ test('每日一房：忽略存档非法房号，旧成绩和连续天数保留�
   }
 })
 
-test('每日一房：链接日期、按进度给难度', function () {
+test('今日难题：链接日期', function () {
   assert.equal(dailySeedFor('2026-11-14'), dailySeed(new Date(2026, 10, 14, 12)))
   assert.equal(pastDay('2026-11-13', '2026-11-14'), true)
   assert.equal(pastDay('2026-11-14', '2026-11-14'), true)
   assert.equal(pastDay('2026-11-15', '2026-11-14'), false)
   assert.equal(pastDay('20261114', '2026-11-14'), false)
-  assert.equal(dailyClears({ clearsBy: {} }), 1) // 新玩家：第 2 关的难度
-  assert.equal(dailyClears(null), 1)
-  assert.equal(dailyClears({ clearsBy: { checklist: 3, relay: 1 } }), 3)
-  assert.equal(dailyClears({ clearsBy: { mismatch: 30 } }), 4) // 最多第 5 关
 })
 
 test('称号：按总星数，跨过里程碑才算新称号', function () {

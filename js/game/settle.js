@@ -74,7 +74,8 @@ function settleRound(save, payload, round, platform) {
     result.kind = 'lose'
   } else if (phase === 'daily') {
     try {
-      if (save.recordDaily) save.recordDaily(elapsed, stats)
+      const data = save.recordDaily && save.recordDaily(elapsed, stats)
+      if (data && !data.last.practice && platform && platform.rank) platform.rank.report(data.daily)
     } catch (err) {
       console.error(err)
     }

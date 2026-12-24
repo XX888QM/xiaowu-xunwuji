@@ -6,9 +6,9 @@ const { getTier } = require('./difficulty')
 const { guestSeed, TUTORIAL_SEED } = require('./level')
 const { byRole } = require('./items')
 const { hashString } = require('./rng')
-const { dailySeedFor } = require('./progress')
+const { dailySeedFor, DAILY_CLEARS } = require('./progress')
 const { fresh } = require('./storage')
-const { resolveSeed, roundOf, tutorialOf, beginOf, nextOf, dailyOf, buildRound, replayOf, replayForResult, shareQuery, parseShare, debugOf } = require('./round-spec')
+const { resolveSeed, roundOf, tutorialOf, beginOf, nextOf, dailyOf, buildRound, replayOf, replayForResult, shareQuery, dailyCard, parseShare, debugOf } = require('./round-spec')
 
 const today = '2026-12-15'
 function parse(text, data = fresh()) {
@@ -120,13 +120,14 @@ test('接力邀请到回报使用同一栋和同一种子，座位对换、双�
 
 test('每日锁定已完成房子和难度，异屋只比较，未来分享用本地今天的局', function () {
   const data = fresh()
-  data.daily = { lastDate: today, house: 'city', clears: 3 }
+  data.daily = { lastDate: today, house: 'city', clears: DAILY_CLEARS }
   const own = dailyOf(data, today)
   assert.equal(own.seed, dailySeedFor(today))
   assert.equal(own.house, 'city')
-  assert.equal(own.clears, 3)
+  assert.equal(own.clears, DAILY_CLEARS)
+  assert.equal(dailyOf(fresh(), today).clears, DAILY_CLEARS)
   const query = shareQuery('daily', { ...own, house: 'beach' }, { elapsed: 15.34 })
-  assert.equal(query, 'daily=2026-12-15&clears=3&t=15.3&house=beach')
+  assert.equal(query, 'daily=2026-12-15&clears=72&t=15.3&house=beach')
   const another = parse(query, data).result.play
   assert.equal(another.expectedHouse, 'city')
   assert.equal(another.house, 'beach')
@@ -134,6 +135,13 @@ test('每日锁定已完成房子和难度，异屋只比较，未来分享用�
   assert.deepEqual(replayOf(buildRound(another, data, houses)), another)
   assert.deepEqual(parse('daily=2026-12-16&clears=4&t=16&house=beach', data).play, own)
   assert.equal(parse('daily=2026-12-14&clears=2&house=snow', data).play.house, 'snow')
+  const invite = dailyCard(own, { found: 5, total: 12 })
+  assert.equal(invite.title, '12 月 15 日的难题，我找到 5/12，你来试试？')
+  assert.equal(dailyCard(own, {}).title, '12 月 15 日的难题，看谁先找齐？')
+  const opened = parse(invite.query).result
+  assert.equal(opened.kind, 'vs-intro')
+  assert.equal(opened.rival, 0)
+  assert.equal(opened.play.house, 'city')
 })
 
 test('非法种子、模式、房号和关数不可生成可玩局，旧调试模式合法参数仍可用', function () {

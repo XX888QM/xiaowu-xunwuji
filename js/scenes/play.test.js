@@ -422,7 +422,7 @@ test('找齐后连续点按和后续帧只结算一次', function (t) {
 test('关数越过 200 时仅正式清单切换自由局标题，暂停重开沿用实际房子、局号和种子', function (t) {
   const level = { mode: 'checklist' }
   assert.equal(stageTitle(level, { phase: 'formal', clears: 199 }), '第 200 关')
-  assert.equal(stageTitle(level, { phase: 'daily', clears: 200 }), '每日一房')
+  assert.equal(stageTitle(level, { phase: 'daily', clears: 200 }), '今日难题')
   assert.equal(stageTitle({ mode: 'relay' }, { phase: 'formal', seat: 'a', clears: 200 }), '双人接力 · 第 201 关')
   let replay
   const g = stage(t, function (app, payload) {

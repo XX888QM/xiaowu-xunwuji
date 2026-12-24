@@ -4,7 +4,7 @@ const { createSave } = require('./game/storage')
 const { bindPointer } = require('./input')
 const { loadImages } = require('./assets')
 const { ITEMS } = require('./game/items')
-const { dayKey } = require('./game/progress')
+const { dayKey, doneToday } = require('./game/progress')
 const { roundOf, tutorialOf, beginOf, dailyOf, buildRound, parseShare, debugOf } = require('./game/round-spec')
 const { unlocked } = require('./game/free')
 const menuArt = require('./menu-art')
@@ -19,6 +19,7 @@ const { houseById, loadExtra, isLoaded, ORDER } = houses
 const { createBootScene } = require('./scenes/boot')
 const { createHomeScene } = require('./scenes/home')
 const { createFreeScene } = require('./scenes/free')
+const { createDailyScene } = require('./scenes/daily')
 const { createPlayScene } = require('./scenes/play')
 const { createResultScene } = require('./scenes/result')
 const { createSettingsScene } = require('./scenes/settings')
@@ -261,8 +262,8 @@ function start() {
   }
   app.openDaily = function () {
     const data = save.load()
-    if (tutorial.needed(data)) return app.openTutorial('checklist')
-    openPlay(dailyOf(data, dayKey()))
+    if (tutorial.needed(data) && !doneToday(data.daily, dayKey())) return app.openTutorial('checklist')
+    setScene(function () { return createDailyScene(app) })
   }
   // 支线独立记关数，不改首页主线。新玩家先做清单教程。
   function openSide(mode) {
@@ -410,8 +411,12 @@ function start() {
       app.openTutorial()
       return true
     }
-    if (query.play === 'daily') {
+    if (query.scene === 'daily') {
       app.openDaily()
+      return true
+    }
+    if (query.play === 'daily') {
+      openPlay(dailyOf(save.load(), dayKey()))
       return true
     }
     if (query.play) {
