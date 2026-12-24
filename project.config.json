@@ -11,6 +11,14 @@
         "type": "folder"
       },
       {
+        "value": "docs",
+        "type": "folder"
+      },
+      {
+        "value": "LICENSE",
+        "type": "file"
+      },
+      {
         "value": "images/raw",
         "type": "folder"
       },
