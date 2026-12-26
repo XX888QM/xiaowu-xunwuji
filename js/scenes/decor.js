@@ -45,7 +45,8 @@ function layoutDecor(w, h, safe) {
   // 窄屏上给镜头平移时的挂画让位，只收窄按钮外观，保留原来的点击区。
   const inset = clamp((390 - w) / 2, 0, 20)
   const shareFace = { x: share.x + inset, y: share.y, w: share.w - inset, h: share.h }
-  return { pad: pad, back: back, titleY: top + 24, board: board, panel: panel, chips: chips, cards: cards, act: act, share, shareFace }
+  const gift = { x: board.x + 7, y: share.y, w: 98, h: 44 }
+  return { pad: pad, back: back, titleY: top + 24, board: board, panel: panel, chips: chips, cards: cards, act: act, share, shareFace, gift }
 }
 
 // 转发 / 晒小屋的标题：看现在布置到哪一步
@@ -106,7 +107,7 @@ function captureShareImage(platform, snapOverride) {
   }
 }
 
-function createDecorScene(app) {
+function createDecorScene(app, keepsake) {
   const state = {
     data: app.save.load(),
     slot: 'wall',
@@ -271,7 +272,13 @@ function createDecorScene(app) {
       images: app.images,
       clock: state.clock,
       hintUid: null,
-      custom: { key: decorKey(on, preview), build: function (root, kit) { buildDecorRoom(root, kit, on, preview) } },
+      custom: {
+        key: decorKey(on, preview) + (keepsake ? '|gift=' + keepsake.index : ''),
+        build(root, kit) {
+          buildDecorRoom(root, kit, on, preview)
+          if (keepsake) keepsake.build(root, kit)
+        },
+      },
     })
     if (state.flash > 0) {
       ctx.fillStyle = 'rgba(255, 255, 255, ' + (0.6 * state.flash).toFixed(3) + ')'
@@ -376,6 +383,14 @@ function createDecorScene(app) {
       state.box = box
       ui.backdrop(app.platform, ctx, w, h)
       drawRoom(ctx, box.board)
+      if (keepsake && !state.preview) {
+        draw.pressable(ctx, box.gift, state.press === 'gift', () => {
+          const b = box.gift
+          draw.capsule(ctx, { x: b.x, y: b.y + 5, w: b.w, h: 34 }, '#FFF1AF')
+          icon(ctx, 'gift', b.x + 16, b.y + 22, 17, theme.teal)
+          ui.label(ctx, '奇遇摆件', b.x + 59, b.y + 22, 62, 14, theme.teal)
+        })
+      }
       draw.pressable(ctx, box.shareFace, state.press === 'share', function () {
         const s = box.shareFace
         const withIcon = s.w >= 88
@@ -416,6 +431,7 @@ function createDecorScene(app) {
       const box = state.box
       if (!box) return
       const zones = [{ id: 'back', r: box.back }, { id: 'share', r: box.share }]
+      if (keepsake && !state.preview) zones.push({ id: 'gift', r: box.gift })
       box.chips.forEach(function (c) { zones.push({ id: 'chip-' + c.id, r: c }) })
       box.cards.forEach(function (c) { zones.push({ id: 'card-' + c.id, r: c }) })
       if (state.noteT <= 0) actions(box.act).forEach(function (b) { if (b.ok) zones.push({ id: b.id, r: b.box }) })
@@ -431,6 +447,7 @@ function createDecorScene(app) {
       if (!z || !draw.hit(e.x, e.y, z.r)) return
       if (was === 'back') back()
       else if (was === 'share') shareRoom()
+      else if (was === 'gift') app.openAdventure('book', keepsake.index)
       else if (was === 'act') buyPreview()
       else if (was === 'set') buySet()
       else if (was.indexOf('chip-') === 0) {

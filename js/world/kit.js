@@ -365,13 +365,22 @@ function picture(parent, pos, w, h, color, o) {
 // 合并网格：同材质的 Mesh 合成一个，降低绘制次数。house.js 调用。opts.item：物品模型（墨线细、法线合并得细）
 function bake(root, opts) {
   opts = opts || {}
-  root.updateMatrixWorld(true)
-  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert()
   const buckets = {}
   const meshes = []
-  root.traverse(function (o) {
-    if (o.isMesh && !o.userData.noBake) meshes.push(o)
-  })
+  let inv
+  if (opts.parts) {
+    for (const child of root.children) {
+      if (child.isGroup) bake(child, opts)
+      else if (child.isMesh && !child.userData.noBake) meshes.push(child)
+    }
+    if (!meshes.length) return root
+  } else {
+    root.updateMatrixWorld(true)
+    inv = new THREE.Matrix4().copy(root.matrixWorld).invert()
+    root.traverse(function (o) {
+      if (o.isMesh && !o.userData.noBake) meshes.push(o)
+    })
+  }
   const tmp = new THREE.Matrix4()
   meshes.forEach(function (m) {
     let geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()
@@ -381,8 +390,13 @@ function bake(root, opts) {
     if (!geo.attributes.uv) {
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2))
     }
-    tmp.multiplyMatrices(inv, m.matrixWorld)
-    geo.applyMatrix4(tmp)
+    if (opts.parts) {
+      m.updateMatrix()
+      geo.applyMatrix4(m.matrix)
+    } else {
+      tmp.multiplyMatrices(inv, m.matrixWorld)
+      geo.applyMatrix4(tmp)
+    }
     const line = m.userData.noOutline ? 'n' : 'o'
     const key = m.material.uuid + (m.castShadow ? 'c' : '-') + (m.receiveShadow ? 'r' : '-') + line
     if (!buckets[key]) buckets[key] = { material: m.material, cast: m.castShadow, recv: m.receiveShadow, line: line === 'o', geos: [] }
@@ -411,6 +425,7 @@ function bake(root, opts) {
     ink.userData.ink = true
     root.add(ink)
   }
+  if (opts.parts) batchStatic(root)
   return root
 }
 

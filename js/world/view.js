@@ -131,7 +131,9 @@ function createView(opts) {
   scene.add(sun)
   scene.add(sun.target)
   // 蓝天从上面照进来，背光处留一点暖色反射。只有主光投影，拖动时不重算阴影图。
-  scene.add(new THREE.HemisphereLight(0xe3f6ff, 0xddbac7, 1.62))
+  const skyLight = new THREE.HemisphereLight(0xe3f6ff, 0xddbac7, 1.62)
+  scene.add(skyLight)
+  let dusk = 0
   const bounce = new THREE.HemisphereLight(0xb4ceff, 0xffdcad, 0.93)
   bounce.position.set(1, 0.4, -1)
   scene.add(bounce)
@@ -242,17 +244,18 @@ function createView(opts) {
   }
   // 换成自己搭的一间（装修小屋）：key 变了才重建；build(root, kit) 只管摆积木，这里合并网格、加描边
   function setCustom(key, build) {
-    if (opts.only || key === house.id) return false
+    if (opts.only || (key === house.id && (!house.animate || build === house.build))) return false
     const root = new THREE.Group()
-    build(root, kit)
-    kit.bake(root)
+    const result = build(root, kit)
+    const animate = typeof result === 'function' ? result : null
+    kit.bake(root, animate ? { parts: true, item: true } : null)
     if (house.custom || building) dropHouse() // 上一套摆设 / 建到一半的房子：拆掉
     else {
       scene.remove(house.root)
       stash = house
     }
     house = { id: '', root: new THREE.Group() }
-    showHouse({ id: key, root: root, custom: true })
+    showHouse({ id: key, root, custom: true, build, animate })
     return true
   }
 
@@ -598,6 +601,14 @@ function createView(opts) {
   const INK_FAR = 26
   function render(cam, views, clock, hintUid, k) {
     applyCam(cam)
+    if (house.animate && house.animate(clock || 0)) renderer.shadowMap.needsUpdate = true
+    const night = house.root.userData.night || 0
+    if (night !== dusk) {
+      dusk = night
+      sun.intensity = 3.2 - dusk * 2.15
+      skyLight.intensity = 1.62 - dusk * 0.86
+      bounce.intensity = 0.93 - dusk * 0.38
+    }
     if (views) updateItems(views, clock, hintUid, cam.yaw, cam.dist > INK_FAR)
     return drawScene(k)
   }

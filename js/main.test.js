@@ -77,6 +77,14 @@ async function game(waitForExtra, initialSave = '', options = {}) {
         return Math.max(0, --left)
       },
     },
+    './adventure/game': {
+      createAdventureScene: (app, page, param) => {
+        g.scene = page
+        g.hunt = param
+        g.entries = (g.entries || 0) + 1
+        return { draw() { house = 'custom'; g.customDraws = (g.customDraws || 0) + 1 } }
+      },
+    },
     './scenes/boot': { createBootScene: app => { g.app = app; g.scene = 'boot'; return {} } },
     './scenes/home': { createHomeScene: () => { g.scene = 'home'; return {} } },
     './scenes/settings': { createSettingsScene: (app, origin) => {
@@ -110,7 +118,8 @@ async function game(waitForExtra, initialSave = '', options = {}) {
   vm.runInNewContext(fs.readFileSync(require.resolve('./main'), 'utf8'), {
     require: id => deps[id] || require(id),
     window: { addEventListener: (name, fn) => { if (name === 'keydown') g.key = key => fn({ key }) } },
-    setTimeout: fn => fn(), // 模拟启动时等分包超时
+    wx: options.wx,
+    setTimeout: (fn, delay) => delay === 15000 ? (g.timeout = fn) : fn(), // 模拟启动时等分包超时
     console: { error: err => { throw err } },
   })
   await new Promise(resolve => setImmediate(resolve))
@@ -119,6 +128,70 @@ async function game(waitForExtra, initialSave = '', options = {}) {
 }
 
 const challenge = { mode: 'checklist', seed: '42', clears: '1', t: '12' }
+const invite = { mode: 'hunt', code: '222FKS5' }
+
+test('从奇遇切换到别栋房子的好友挑战，旧舞台不再拆掉分步构建的房子', async () => {
+  for (const snapshots of [false, true]) {
+    const g = await game(false, '', { snapshots })
+    g.app.openAdventure('story', 0)
+    g.frame(50, 12)
+    assert.equal(g.scene, 'story')
+    const count = g.customDraws
+    g.hide()
+    g.show({ scene: 1007, query: { mode: 'checklist', seed: '712', clears: '1', house: 'forest' } })
+    g.frame(50, 16)
+    assert.equal(g.customDraws, count)
+    assert.deepEqual(g.plays, [712])
+    assert.equal(g.app.lastPlay.level.house, 'forest')
+  }
+})
+
+test('藏物卡去重，坏卡、下载失败和迟到的回调不覆盖其他关，失败可重进', async () => {
+  const jobs = []
+  const wx = { loadSubpackage: o => jobs.push(o) }
+  const g = await game(false, '', { query: invite, wx })
+  assert.equal(jobs[0].name, 'adventure')
+  jobs[0].fail()
+  g.frame(50, 3)
+  assert.equal(g.scene, 'home')
+  g.show({ scene: 1007, query: invite })
+  assert.equal(jobs.length, 2)
+  g.hide()
+  jobs[1].success()
+  g.frame(100, 6)
+  assert.equal(g.scene, 'home')
+  g.show({ query: invite })
+  g.frame(50, 3)
+  assert.deepEqual(g.hunt, { room: 0, items: [0, 1, 2], spots: [0, 1, 2] })
+  g.show({ query: { mode: 'hunt', code: '222FKSS' } })
+  g.show({ query: invite })
+  assert.equal(g.entries, 1)
+  assert.deepEqual(g.rounds, [])
+  const next = await game(false, '', { query: invite, wx })
+  next.show({ query: { mode: 'checklist', seed: '99', clears: '1' } })
+  jobs[2].success()
+  next.timeout()
+  next.frame(50, 20)
+  assert.deepEqual(next.plays, [99])
+  assert.equal(next.entries, undefined)
+})
+
+test('奇遇分包超时停在原页，后续点开重试只响应新任务', async () => {
+  const jobs = []
+  const g = await game(false, '', { wx: { loadSubpackage: o => jobs.push(o) } })
+  g.app.openAdventure('book')
+  g.timeout()
+  g.frame(20, 3)
+  assert.equal(g.scene, 'home')
+  g.app.openAdventure('book')
+  jobs[0].success()
+  g.frame(20, 3)
+  assert.equal(g.scene, 'home')
+  jobs[1].success()
+  g.frame(20, 3)
+  assert.equal(g.scene, 'book')
+  assert.equal(g.entries, 1)
+})
 
 test('镜框过渡期间点击原设置位置不会跳过教程，旧按压即使在过渡后松手也无效', async t => {
   t.mock.method(require('./room3d'), 'paint', () => {})

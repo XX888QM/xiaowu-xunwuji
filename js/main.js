@@ -1,6 +1,7 @@
 const { createPlatform } = require('./platform')
 const { createMotion } = require('./motion')
 const { createSave } = require('./game/storage')
+const { createAdventure, decodeHunt } = require('./game/adventure')
 const { bindPointer } = require('./input')
 const { loadImages } = require('./assets')
 const { ITEMS } = require('./game/items')
@@ -50,6 +51,10 @@ function start() {
     toast: { text: '', life: 0 },
     paused: false,
   }
+  app.adventure = createAdventure(platform.storage, function (kind) {
+    const notice = { read: '奇遇存档暂时读不到，已保留原档', write: '奇遇进度暂未保存，稍后会重试', conflict: '奇遇进度有更新，已保留最新记录' }
+    app.toastMessage(notice[kind], true)
+  })
   let current = null
   let suspended = null
   let activeScene = null
@@ -196,6 +201,7 @@ function start() {
     if (left > 0) {
       loading = {
         name: houseById(house).name,
+        still: snapshotScreen(),
         house,
         shown: false,
         total: left,
@@ -286,9 +292,46 @@ function start() {
   app.openAchievements = function () {
     setScene(function () { return createAchievementsScene(app) })
   }
+  let adventureKit
+  function withAdventure(enter, fallback) {
+    if (loading) return
+    if (adventureKit) return enter(adventureKit)
+    const job = loading = { title: '正在打开奇遇手册', shown: false }
+    const readyKit = function (loaded) {
+      if (loading !== job || job.run) return
+      if (loaded) {
+        try { adventureKit = require('./adventure/game') } catch (err) {}
+      }
+      job.run = function () {
+        if (adventureKit) return enter(adventureKit)
+        if (lastRoute.key.startsWith('hunt|')) lastRoute.key = ''
+        if (fallback) fallback()
+        else if (current.isBoot) openHome()
+        app.toastMessage('奇遇没加载好，请联网后再试')
+      }
+    }
+    if (typeof wx === 'undefined' || !wx.loadSubpackage) return readyKit(true)
+    try {
+      wx.loadSubpackage({ name: 'adventure', success: () => readyKit(true), fail: () => readyKit(false) })
+    } catch (err) { readyKit(false) }
+    setTimeout(() => readyKit(false), 15000)
+  }
+
+  app.openAdventure = function (page, param) {
+    if (!room3d.available(platform)) return showUnsupported()
+    withAdventure(function (bundle) {
+      setScene(function () { return bundle.createAdventureScene(app, page, param) }, page === 'story' || page === 'hunt' || page === 'remix' || page === 'season')
+    })
+  }
+
   // 我的小屋（装修）
   app.openDecor = function () {
-    setScene(function () { return createDecorScene(app) })
+    const index = app.adventure.load().display
+    const enter = function (bundle) {
+      setScene(function () { return createDecorScene(app, bundle && bundle.keepsake(index)) })
+    }
+    if (index < 0) enter()
+    else withAdventure(enter, enter)
   }
   // 关卡页：某个玩法第 1 关到当前关的星星，点已过的关重玩
   app.openLevels = function (mode) {
@@ -354,6 +397,7 @@ function start() {
     app.paused = true
     touches.clear()
     if (current && current.blur) current.blur()
+    app.adventure.flush()
   })
   // 启动参数：冷启动读一次；微信热启动（游戏还在后台时点了分享卡片）走 onShow(res.query, res.scene)
   let ready = false
@@ -363,7 +407,12 @@ function start() {
   const CARD_SCENES = { 1007: true, 1008: true, 1044: true }
   function routeQuery(query, scene) {
     if (!query) return false
-    const route = parseShare(query, save.load(), dayKey())
+    const hunt = query.mode === 'hunt' && decodeHunt(query.code)
+    if (query.mode === 'hunt' && !hunt) {
+      app.toastMessage('藏物码有误，请朋友重新发一张')
+      return false
+    }
+    const route = hunt ? { key: 'hunt|' + query.code } : parseShare(query, save.load(), dayKey())
     if (route) {
       // 拦住冷启动后重复的 onShow。玩家过一会儿从聊天里再点同一张卡片，照常进。
       const now = platform.now()
@@ -371,7 +420,8 @@ function start() {
       if (route.key === lastRoute.key && !retap) return false
       lastRoute = { key: route.key, at: now }
       loading = null
-      if (route.play) openPlay(route.play)
+      if (hunt) app.openAdventure('hunt', hunt)
+      else if (route.play) openPlay(route.play)
       else {
         const result = route.result
         if (result.kind === 'relay-intro') {
@@ -387,6 +437,10 @@ function start() {
     }
     if (platform.kind !== 'web') return false
     // 仅网页预览支持指定场景和直接开局，解锁和奖励仍走正式流程。
+    if (query.scene === 'adventure') {
+      app.openAdventure('book')
+      return true
+    }
     if (query.scene === 'free') {
       app.openFree()
       return true
@@ -541,7 +595,7 @@ function start() {
     const active = app.paused || loading ? null : current
     const activeDt = active && active === activeScene ? elapsed : 0
     activeScene = active
-    if (current && current.update) current.update(dt, activeDt)
+    if (current && current.update) current.update(loading ? 0 : dt, activeDt)
 
     const ctx = platform.ctx
     ctx.setTransform(platform.dpr, 0, 0, platform.dpr, 0, 0)
@@ -553,7 +607,13 @@ function start() {
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
     try {
-      if (current && current.draw) current.draw(ctx)
+      if (loading && loading.step) {
+        if (loading.still) ctx.drawImage(loading.still, 0, 0, platform.width, platform.height)
+        else {
+          ctx.fillStyle = theme.paper
+          ctx.fillRect(0, 0, platform.width, platform.height)
+        }
+      } else if (current && current.draw) current.draw(ctx)
     } catch (err) {
       console.error(err)
       ctx.globalAlpha = 1

@@ -629,7 +629,7 @@ function paint(ctx, opts) {
   const items = itemsKey(views)
   const hint = opts.hintUid || ''
   // 提示圈在跳动：有提示时每帧都画
-  const clock = hint ? opts.clock : 0
+  const clock = hint || (opts.custom && opts.custom.live) ? opts.clock : 0
   let changed = dirty || cam.tx !== drawn.tx || cam.ty !== drawn.ty || cam.tz !== drawn.tz || cam.yaw !== drawn.yaw ||
     cam.pitch !== drawn.pitch || cam.dist !== drawn.dist || sized.w !== drawn.w || sized.h !== drawn.h ||
     sized.dpr !== drawn.dpr || appliedQuality !== drawn.quality || items !== drawn.items || hint !== drawn.hint || clock !== drawn.clock
@@ -729,6 +729,7 @@ function warmup(platform) {
 
 // 回到前台时调用：阴影图重画一次（防止上下文恢复后阴影没了），下一帧重画 3D
 function refresh() {
+  pin.id = ''
   if (view) view.invalidate()
   dirty = true
 }
@@ -854,7 +855,12 @@ function flyingVisual(item, board, cam, clock) {
   }
 }
 
+function toScreen(x, y, z, board) {
+  return view ? view.toScreen(x, y, z, board) : null
+}
+
 module.exports = {
+  toScreen,
   checklistSpots,
   neighborRooms,
   makeCamera,

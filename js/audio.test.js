@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const { createAudio, FILES, HOUSE_BGM } = require('./audio')
 
 function simulate(t, options = {}) {
-  t.mock.timers.enable({ apis: ['setTimeout'] })
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] })
   const clips = []
   const events = {}
   const pending = []
@@ -212,6 +212,24 @@ test('淡出过程中开始讲解时旧曲也压低，讲解结束不使旧曲�
   assert.equal(clips[1].volume, 0.22)
   for (let i = 0; i < 4; i++) step()
   assert.deepEqual(audible(), [HOUSE_BGM.forest])
+})
+
+test('换屋淡出遇到回调延迟，旧曲仍在第 400 毫秒释放', t => {
+  const { audio, clips, audible } = simulate(t, { wx: true })
+  audio.onGesture()
+  audio.setBgm('forest')
+  t.mock.timers.tick(240)
+  assert.deepEqual(audible(), [FILES.bgm, HOUSE_BGM.forest])
+  assert.equal(clips[0].volume, 0.22 * (1 - 4 / 6))
+  t.mock.timers.tick(160)
+  assert.deepEqual(audible(), [HOUSE_BGM.forest])
+  assert.equal(clips[0].dropped, true)
+  assert.equal(clips[1].volume, 0.22)
+  audio.setBgm('city')
+  t.mock.timers.tick(399)
+  assert.deepEqual(audible(), [HOUSE_BGM.forest, HOUSE_BGM.city])
+  t.mock.timers.tick(1)
+  assert.deepEqual(audible(), [HOUSE_BGM.city])
 })
 
 test('前一句的延迟拒绝不能解除新讲解的压低，当前句失败后才恢复', async t => {

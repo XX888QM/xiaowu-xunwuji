@@ -32,6 +32,7 @@ if (only === 'offline' || only === 'demo') {
     trial.footer = { js: '})()' }
   }
   const paths = ITEMS.concat(manifest()).map(item => item.src).concat(Object.values(FILES), Object.values(VOICE), Object.values(HOUSE_BGM))
+  paths.push('js/adventure/prizes.png')
   const assets = {}
   for (const file of paths) {
     const mime = file.endsWith('.mp3') ? 'audio/mpeg' : 'image/png'
@@ -50,6 +51,8 @@ if (only === 'offline' || only === 'demo') {
         for (const group of [FILES, VOICE, HOUSE_BGM]) {
           for (const key of Object.keys(group)) group[key] = files[group[key]]
         }
+        const { art } = require('./js/adventure/game')
+        art.src = files[art.src]
         require('./js/main')
       `,
     },

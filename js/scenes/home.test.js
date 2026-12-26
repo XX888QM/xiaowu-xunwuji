@@ -14,7 +14,7 @@ test('解锁前后主线和顶栏位置不变，四至五个玩法同排且触�
       assert.deepEqual(after[id], before[id])
     }
     for (const box of [before, after]) {
-      const controls = ['stars', 'ach', 'help', 'settings', 'main', 'levels', 'daily', 'relay', 'mismatch', 'home', 'album']
+      const controls = ['stars', 'ach', 'help', 'settings', 'adventure', 'main', 'levels', 'daily', 'relay', 'mismatch', 'home', 'album']
         .map(key => box[key]).filter(Boolean)
       assert.ok(box.preview.h >= 145)
       assert.ok(box.preview.y + box.preview.h <= box.card.y)
@@ -50,6 +50,7 @@ function stage(createScene, tutorialDone, collection, daily = null, clears = 6) 
     platform: { width: 320, height: 568, safe: { top: 62, bottom: 20 }, setBgm: noop },
     save: { load: () => ({ ...fresh(), tutorialDone, daily, collection, clearsBy: { checklist: clears, mismatch: 2 } }) },
     images: { penguin: { width: 256 } },
+    openAdventure: key => calls.push(key),
     openMismatch: () => calls.push('mismatch'),
     openFree: () => calls.push('free'),
     openDecor: () => calls.push('decor'),
@@ -92,6 +93,14 @@ test('320 宽首页各状态的居中文字在各自按钮内，顶栏和底部�
       tap({ x: box.x + box.w / 2, y: box.y + box.h / 2 })
     }
     assert.deepEqual(calls, ['daily', 'album', 'help', 'settings'])
+  }
+})
+
+test('首页新玩家和 200 关后的老玩家均可独立打开奇遇手册', () => {
+  for (const n of [0, 199, 200, 381]) {
+    const g = stage(createHomeScene, n > 0, [], null, n)
+    g.tap(g.labels.get('小屋奇遇'))
+    assert.deepEqual(g.calls, ['book'])
   }
 })
 

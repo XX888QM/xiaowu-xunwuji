@@ -268,6 +268,14 @@ function fakeRoom() {
   viewMod.createView = function () {
     return {
       renderer: { domElement: { fake: true }, getContext: function () { return gl } },
+      house: { id: '' },
+      setHouse(id) {
+        const changed = this.house.id !== id
+        this.house.id = id
+        return changed
+      },
+      stepHouse(id) { return this.setHouse(id) },
+      prime: () => false,
       render: function () { stats.renders++ },
       applyCam: function () {},
       syncItems: function () {},
@@ -295,6 +303,19 @@ function fakeRoom() {
   ctx.drawImage = function () { stats.draws++ }
   return { room: fresh, stats: stats, platform: platform, ctx: ctx, store: store, gl: gl }
 }
+
+test('后台在换房途中打开奇遇卡，下载失败后原关第一帧立即显示正确房子', () => {
+  const { room, platform, ctx } = fakeRoom()
+  const cam = room.makeCamera()
+  const board = { x: 0, y: 0, w: 375, h: 667 }
+  const paint = () => room.paint(ctx, { platform, board, cam, house: 'classic', views: [], clock: 0 })
+  paint()
+  room.prepWork(platform, 'forest', 10)
+  assert.equal(room.currentHouse(), 'forest')
+  room.refresh()
+  paint()
+  assert.equal(room.currentHouse(), 'classic')
+})
 
 test('按需重画：镜头和物品状态都没变时不重画 3D，只贴上一帧', function () {
   const f = fakeRoom()

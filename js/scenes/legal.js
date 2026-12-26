@@ -8,7 +8,7 @@ const { sfx } = require('../content')
 // 设置页里点开（覆盖在设置页上），启动页的“8+”角标也能点开；其他场景用 app.openLegal(id)。
 
 // 上传代码时填的版本号；正式版里优先用微信给的真实版本号（体验版/开发版拿不到就用这个）。
-const VERSION = '1.3.0'
+const VERSION = '1.3.1'
 const DEVELOPER = '陕西云鑫实业有限公司'
 const ADVICE = [
   '抵制不良游戏，拒绝盗版游戏。',

@@ -14,7 +14,7 @@ const { createPreview, aimHome } = require('./house-preview')
 
 const GUESTS = COLLECTABLE.filter(item => item.role === 'foreign')
 const MODES = ['daily', 'relay', 'mismatch', 'home', 'album']
-const ACTIVE = ['stars', 'ach', 'help', 'settings', 'main', 'levels'].concat(MODES)
+const ACTIVE = ['stars', 'ach', 'help', 'settings', 'main', 'levels', 'adventure'].concat(MODES)
 
 // 顶部是常用操作，中间的 3D 景窗可拖动，主线和菜单共用底下的一张纸。
 function layoutHome(w, h, safe, tutorialDone) {
@@ -43,7 +43,9 @@ function layoutHome(w, h, safe, tutorialDone) {
   const preview = { x: 0, y: logo.y + logo.h - 5, w, h: card.y - logo.y - logo.h + 5 }
   const slots = tutorialDone ? MODES : MODES.filter(id => id !== 'mismatch')
   const slotW = (frame - 10) / slots.length
-  const box = { header, stars, ach, help, settings, logo, card, preview, main, levels, small, mismatch: null }
+  const width = small ? 176 : 206
+  const adventure = { x: (w - width) / 2, y: card.y - (small ? 51 : 65), w: width, h: small ? 45 : 52 }
+  const box = { header, stars, ach, help, settings, logo, card, preview, main, levels, adventure, small, mismatch: null }
   slots.forEach(function (id, i) {
     box[id] = { x: left + 5 + i * slotW, y: bottom - dockH, w: slotW, h: dockH }
   })
@@ -159,6 +161,7 @@ function createHomeScene(app) {
   const canDecor = decor.canAffordNew(data)
   const ach = achievements.summary(data)
   const preview = createPreview(app)
+  const chapters = app.adventure ? app.adventure.load().done.length : 0
   const schedule = { mode: 'checklist', clears: data.tutorialDone ? data.clearsBy.checklist : 0 }
   let house = houseFor(schedule)
   preview.select(house)
@@ -172,6 +175,7 @@ function createHomeScene(app) {
     sfx(app.platform, 'tap')
     if (key === 'main') return route.free ? app.openFree() : app.begin('checklist')
     if (key === 'stars' || key === 'levels') return app.openLevels('checklist')
+    if (key === 'adventure') return app.openAdventure('book')
     if (key === 'daily') return app.openDaily()
     if (key === 'album') return app.openCollection()
     if (key === 'ach') return app.openAchievements()
@@ -213,6 +217,16 @@ function createHomeScene(app) {
       preview.paint(ctx, width, height, b.preview)
       drawHeader(ctx, b, data, ach, press)
       ui.brand(ctx, width / 2, b.logo.y, b.logo.h, b.logo.w - 16, app.images)
+      const tag = b.adventure
+      draw.pressable(ctx, tag, press === 'adventure', function () {
+        draw.button(ctx, tag, '', { fill: 'butter', radius: 21 })
+        const cy = tag.y + tag.h / 2 - 3
+        const size = b.small ? 44 : 56
+        ui.menuArt(ctx, app.images, 'stamp-sweet', tag.x + 17, cy - 2 + Math.sin(clock * 2) * 1.8, size)
+        ui.label(ctx, '小屋奇遇', tag.x + tag.w * 0.455, cy, tag.w * 0.45, b.small ? 17 : 19, '#713C1D', 'center', 800)
+        ui.label(ctx, chapters ? chapters + '/12' : '新故事', tag.x + tag.w - 42, cy, 43, 13, '#8B441B')
+        icon(ctx, 'chevron-right', tag.x + tag.w - 13, cy, 16, '#80401F', 3)
+      })
       drawRoute(ctx, b, route, press, app.images)
       const done = doneToday(data.daily, today)
       const streak = streakNow(data.daily, today)

@@ -188,13 +188,16 @@ function createAudio(assetBase, storage) {
 
   // 只留上一首淡出，0.4 秒后释放。关音乐、切后台或再次换屋时提前结束。
   function fadeOut(clip) {
+    const start = Date.now()
     const fade = { clip, step: 0, volume: bgmVolume, timer: null }
     fading = fade
     const tick = function () {
       if (fading !== fade) return
-      if (++fade.step === 6) return finishFade()
+      const elapsed = Date.now() - start
+      fade.step = Math.max(fade.step + 1, 1 + Math.floor(elapsed / 80))
+      if (fade.step >= 6) return finishFade()
+      fade.timer = setTimeout(tick, Math.min(80, fade.step * 80 - elapsed))
       fadeVolume()
-      fade.timer = setTimeout(tick, 80)
     }
     tick()
   }

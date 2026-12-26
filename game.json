@@ -17,6 +17,10 @@
     {
       "name": "music",
       "root": "audio/house/"
+    },
+    {
+      "name": "adventure",
+      "root": "js/adventure/"
     }
   ]
 }

@@ -138,9 +138,9 @@ module.exports = {
     // —— 三个角：棉花糖小盆栽（纸杯盆 + 细棍 + 粉紫两团棉花糖，矮） ——
     ;[[-5.9, -3.4, C.pink], [5.85, -3.35, C.taroLight], [-5.9, 3.45, C.pink]].forEach(function (p, i) {
       cupcake(root, p[0], p[1], 0.18, 0.24, i === 1 ? C.mint : C.berry, C.cream, null, { n: 10, frost: false })
-      kit.cyl(root, [0.02, 0.02, 0.3], [p[0], 0.24, p[1]], C.cream, { seg: 6 })
-      kit.sphere(root, 1, [p[0], 0.58, p[1]], p[2], { scale: [0.22, 0.18, 0.22], seg: 14 })
-      kit.sphere(root, 1, [p[0] + 0.1, 0.66, p[1] + 0.06], i === 1 ? C.pink : C.taroLight, { scale: [0.14, 0.12, 0.14], seg: 12 })
+      kit.cyl(root, [0.02, 0.02, 0.22], [p[0], 0.24, p[1]], C.cream, { seg: 6 })
+      kit.sphere(root, 1, [p[0], 0.5, p[1]], p[2], { scale: [0.22, 0.18, 0.22], seg: 14 })
+      kit.sphere(root, 1, [p[0] + 0.1, 0.58, p[1] + 0.06], i === 1 ? C.pink : C.taroLight, { scale: [0.14, 0.12, 0.14], seg: 12 })
     })
     S('plant', -5.45, 0.02, 3.4)
 
