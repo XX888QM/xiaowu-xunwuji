@@ -1,0 +1,3 @@
+exclude:
+  - DEVELOPMENT.md
+  - three-LICENSE.txt
