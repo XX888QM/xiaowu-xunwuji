@@ -27,6 +27,17 @@ function game(frontier, last) {
   }
 }
 
+test('今日难题结算在 iOS 显示个人记录并保留微信排行榜', () => {
+  const app = game(12)
+  const daily = { ...win, kind: 'daily-done', replay: { ...replay, phase: 'daily', day: '2026-06-07', clears: 2 } }
+  for (const [platform, share, rank] of [['ios', '邀请朋友', '看记录'], ['wx', '发群里挑战', '看排名']]) {
+    app.platform.kind = platform
+    const { buttons } = story(app, daily)
+    assert.equal(buttons.find(b => b.id === 'daily-share').label, share)
+    assert.equal(buttons.find(b => b.id === 'rank').label, rank)
+  }
+})
+
 test('主线最后一关首次通关提示开启，历史重玩不重复庆祝，最后一关前仍然接主线', () => {
   for (const first of [true, false]) {
     const app = game(first ? 200 : 216, { first, level: 199 })

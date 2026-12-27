@@ -217,6 +217,39 @@ test('微信分支：开朋友圈分享、分享带图、新版本下好后确�
   }
 })
 
+test('iOS 使用安全区和本机存档，只接收应用转来的挑战，不读取网页调试参数', () => {
+  const env = fakeWeb('?play=daily&scene=free')
+  const calls = []
+  const store = new Map()
+  const safe = { top: 62, bottom: 34, left: 0, right: 0 }
+  window.houseIOS = {
+    safe: () => safe,
+    storage: { get: key => store.get(key) || '', set: (key, v) => store.set(key, v) },
+    vibrate: kind => calls.push(kind),
+    share: card => calls.push(card),
+    version: '1.0.0',
+  }
+  try {
+    const p = createPlatform()
+    assert.equal(p.kind, 'ios')
+    assert.deepEqual(p.safe, safe)
+    assert.deepEqual(p.getQuery(), {})
+    assert.equal(legal.appVersion(), '1.0.0')
+    p.vibrate('light')
+    p.setVibrate(false)
+    p.vibrate('heavy')
+    assert.equal(store.get('zhaoyizhao-vibrate'), 'off')
+    assert.equal(env.reads.n, 0)
+    p.share({ title: '我的小屋', getImage: () => 'photo' })
+    p.onShow(event => calls.push(event.query))
+    const query = { mode: 'hunt', code: '225ADZV' }
+    window.houseIOS.open(query)
+    assert.deepEqual(calls, ['light', { title: '我的小屋', query: '', imageUrl: 'photo' }, query])
+  } finally {
+    delete window.houseIOS
+  }
+})
+
 const VIEWPORTS = [
   [360, 640, { top: 62, bottom: 0 }],
   [360, 640, { top: 90, bottom: 20 }],

@@ -5,7 +5,7 @@ const { icon } = require('../icons')
 const { sfx } = require('../content')
 const { getTier } = require('../game/difficulty')
 const { planFor } = require('../game/plan')
-const { dayKey, dayLabel, doneToday, DAILY_CLEARS } = require('../game/progress')
+const { dayKey, dayLabel, doneToday, streakNow, DAILY_CLEARS } = require('../game/progress')
 const { dailyOf, dailyCard } = require('../game/round-spec')
 const { HOUSES } = require('../game/achievements')
 const { scheduledHouse } = require('../world/houses/index')
@@ -115,6 +115,16 @@ function createDailyScene(app) {
     const b = box.panel
     draw.card(ctx, b.x, b.y, b.w, b.h, 24, theme.paper)
     icon(ctx, 'trophy', b.x + 26, b.y + 24, 20, '#B15B22')
+    if (app.platform.kind === 'ios') {
+      const days = streakNow(data.daily, day)
+      const size = Math.max(0, Math.min(140, b.h - 140))
+      const mid = b.y + b.h / 2 + size / 2
+      ui.label(ctx, '我的挑战', b.x + 44, b.y + 24, 110, 17, theme.ink, 'left', 800)
+      if (size) ui.menuArt(ctx, app.images, 'daily', w / 2, mid - size / 2 - 16, size)
+      ui.label(ctx, days ? '连续完成 ' + days + ' 天' : '今天来打个卡吧', w / 2, mid + 12, b.w - 24, 20, theme.teal, 'center', 800)
+      ui.label(ctx, best ? '邀请朋友，看看谁找得更快' : '每天一间房，找齐就能打卡', w / 2, mid + 44, b.w - 24, 14, theme.inkSoft, 'center', 600)
+      return
+    }
     ui.label(ctx, '好友排名', b.x + 44, b.y + 24, 110, 17, theme.ink, 'left', 800)
     ui.label(ctx, '今天谁最快', b.x + b.w - 18, b.y + 24, 120, 13, theme.inkSoft, 'right', 600)
     if (mode === 'on') return
@@ -145,7 +155,7 @@ function createDailyScene(app) {
       drawInfo(ctx)
       drawRank(ctx, width)
       draw.button(ctx, box.go, best ? '再刷一次' : '开始挑战', { fill: 'pop', pressed: down && down.key === 'go' })
-      draw.button(ctx, box.share, '发群里挑战', { fill: 'paper', pressed: down && down.key === 'share' })
+      draw.button(ctx, box.share, app.platform.kind === 'ios' ? '邀请朋友' : '发群里挑战', { fill: 'paper', pressed: down && down.key === 'share' })
     },
     pointer(e) {
       if (!box) return

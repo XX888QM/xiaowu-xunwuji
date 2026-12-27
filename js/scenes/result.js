@@ -304,9 +304,10 @@ function baseStory(app, payload, data) {
     }
     if (rival) page.vs = vsLine(t, rival)
     page.stickers = foundRow()
+    const local = app.platform && app.platform.kind === 'ios'
     page.buttons = [
-      { id: 'daily-share', label: rival ? '回敬一下' : '发群里挑战', fill: 'pop' },
-      { id: 'rank', label: '看排名', fill: 'paper' },
+      { id: 'daily-share', label: rival ? '回敬一下' : local ? '邀请朋友' : '发群里挑战', fill: 'pop' },
+      { id: 'rank', label: local ? '看记录' : '看排名', fill: 'paper' },
       { id: 'retry', label: '再来一次', fill: 'paper' },
       { id: 'home', label: '首页', fill: 'paper' },
     ]

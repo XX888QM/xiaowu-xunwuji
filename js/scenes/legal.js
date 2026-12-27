@@ -18,6 +18,7 @@ const ADVICE = [
 ]
 
 function appVersion() {
+  if (typeof window !== 'undefined' && window.houseIOS) return window.houseIOS.version
   try {
     if (typeof wx !== 'undefined' && wx.getAccountInfoSync) {
       const info = wx.getAccountInfoSync()
@@ -167,7 +168,8 @@ function typeset(ctx, page, textW) {
 
 // 一页说明。onBack 在点“‹”或 Esc 时调用。
 function createLegalPage(app, id, onBack) {
-  const page = PAGES[id] || PAGES.about
+  const mobile = app.platform.mobile
+  const page = (mobile && mobile.pages[id]) || PAGES[id] || PAGES.about
   const state = {
     a: 0,
     press: '',

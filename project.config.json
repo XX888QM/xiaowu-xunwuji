@@ -3,6 +3,10 @@
   "packOptions": {
     "ignore": [
       {
+        "value": "iOS版",
+        "type": "folder"
+      },
+      {
         "value": "tools",
         "type": "folder"
       },

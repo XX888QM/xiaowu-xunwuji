@@ -38,7 +38,9 @@ function bindVibrate(state) {
   state.vibrate = function (kind) {
     if (!on) return
     try {
-      if (typeof wx !== 'undefined' && wx.vibrateShort) {
+      if (state.mobile) {
+        state.mobile.vibrate(kind)
+      } else if (typeof wx !== 'undefined' && wx.vibrateShort) {
         if (kind === 'success' || kind === 'error') wx.vibrateShort({ type: 'heavy' })
         else wx.vibrateShort({ type: kind === 'heavy' || kind === 'medium' ? kind : 'light' })
       } else if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -222,11 +224,13 @@ function createWxPlatform() {
 }
 
 function createWebPlatform() {
+  const mobile = window.houseIOS
   const canvas = document.getElementById('game') || document.createElement('canvas')
   if (!canvas.parentNode) document.body.appendChild(canvas)
   const ctx = canvas.getContext('2d')
   const state = {
-    kind: 'web',
+    kind: mobile ? 'ios' : 'web',
+    mobile,
     canvas: canvas,
     ctx: ctx,
     width: 390,
@@ -246,6 +250,7 @@ function createWebPlatform() {
     const dpr = Math.min(window.devicePixelRatio || 1, 3)
     state.width = width * scale
     state.height = height * scale
+    if (mobile) state.safe = mobile.safe(parent, scale)
     state.dpr = dpr
     canvas.width = Math.round(state.width * dpr)
     canvas.height = Math.round(state.height * dpr)
@@ -264,12 +269,13 @@ function createWebPlatform() {
   state.raf = function (fn) { return requestAnimationFrame(fn) }
   state.onResize = function () {}
   state.getQuery = function () {
+    if (mobile) return {}
     const out = {}
     const params = new URLSearchParams(location.search)
     params.forEach(function (value, key) { out[key] = value })
     return out
   }
-  state.storage = {
+  state.storage = mobile ? mobile.storage : {
     get: function (key) {
       return localStorage.getItem(key) || ''
     },
@@ -286,6 +292,7 @@ function createWebPlatform() {
   state.share = function (opts, notify) {
     state.setShare(opts)
     const message = notify || function () {}
+    if (mobile) return mobile.share(state.resolveShare(), message)
     if (location.protocol === 'file:') return message('离线试玩版不支持分享，请在微信里邀请朋友')
     const url = location.origin + location.pathname + '?' + (opts.query || '')
     const failed = function () { message('没能复制链接，请检查浏览器权限') }
@@ -300,6 +307,7 @@ function createWebPlatform() {
   state.onShow = function (fn) { shows.push(fn) }
   // emitShow(res) 也供调试时模拟带分享参数的微信热启动。
   state.emitShow = function (res) { shows.forEach(function (fn) { fn(res) }) }
+  if (mobile) mobile.open = query => state.emitShow({ query, scene: 1007 })
   if (document.addEventListener) {
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) hides.forEach(function (fn) { fn() })

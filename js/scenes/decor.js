@@ -70,7 +70,7 @@ function captureShareImage(platform, snapOverride) {
     if (!snap || !(snap.width > 0 && snap.height > 0)) return ''
     if (shareCache.platform !== platform) shareCache = { platform: platform, canvas: platform.createCanvas(SHARE_W, SHARE_H) }
     const off = shareCache.canvas
-    if (typeof off.toTempFilePathSync !== 'function') return ''
+    if (platform.kind !== 'ios' && typeof off.toTempFilePathSync !== 'function') return ''
     const g = off.getContext('2d')
     g.setTransform(1, 0, 0, 1, 0, 0)
     g.globalAlpha = 1
@@ -101,6 +101,7 @@ function captureShareImage(platform, snapOverride) {
     g.textAlign = 'left'
     g.textBaseline = 'middle'
     g.fillText(label, 36, 40)
+    if (platform.kind === 'ios') return off.toDataURL('image/jpeg', 0.88)
     return off.toTempFilePathSync({ x: 0, y: 0, width: SHARE_W, height: SHARE_H, destWidth: SHARE_W, destHeight: SHARE_H, fileType: 'jpg', quality: 0.85 }) || ''
   } catch (err) {
     return ''

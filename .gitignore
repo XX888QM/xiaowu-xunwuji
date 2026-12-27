@@ -12,3 +12,7 @@ images/room-iso.png
 # 系统/编辑器/日志
 .DS_Store
 *.log
+iOS版/**/xcuserdata/
+iOS版/DerivedData/
+iOS版/build/
+*.xcuserstate
